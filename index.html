@@ -306,7 +306,7 @@
                     <input type="number" id="main-budget" min="0" placeholder="0以上を入力" required>
                 </div>
                 <div class="form-group">
-                    <label>所有資源入力</label>
+                    <label>保有資源入力</label>
                     <input type="number" id="main-resources" min="0" placeholder="0以上を入力" required>
                 </div>
                 <button type="submit" class="btn style-submit" style="width:100%; padding:15px;">結果を算出</button>
@@ -352,7 +352,7 @@
                         <input type="text" id="calc-budget-left" class="calc-input" placeholder="例: 200+100" value="0">
                     </div>
                     <div class="form-group">
-                        <label>所有資源（足し算可能）</label>
+                        <label>保有資源（足し算可能）</label>
                         <input type="text" id="calc-resources-left" class="calc-input" placeholder="例: 50+10" value="0">
                     </div>
                     
@@ -383,7 +383,7 @@
                         <input type="text" id="calc-budget-right" class="calc-input" placeholder="例: 200+100" value="0">
                     </div>
                     <div class="form-group">
-                        <label>所有資源（足し算可能）</label>
+                        <label>保有資源（足し算可能）</label>
                         <input type="text" id="calc-resources-right" class="calc-input" placeholder="例: 50+10" value="0">
                     </div>
                     
@@ -435,9 +435,9 @@
                 <h2>ポイント計算式の指定</h2>
                 <div class="form-group">
                     <label>計算式テキスト</label>
-                    <input type="text" id="formula-input" placeholder="例: (工場数 * 10) + (国家予算 * 0.5) + (所有資源 * 2) + (プロビ数 * 5)">
+                    <input type="text" id="formula-input" placeholder="例: (工場数 * 10) + (国家予算 * 0.5) + (保有資源 * 2) + (プロビ数 * 5)">
                     <small style="color:#718096; display:block; margin-top:5px;">
-                        ※使用可能変数: [工場数], [国家予算], [所有資源], [プロビ数] (全角・半角および四則演算が使えます)
+                        ※使用可能変数: [工場数], [国家予算], [保有資源], [プロビ数] (全角・半角および四則演算が使えます)
                     </small>
                 </div>
                 <button class="btn" onclick="saveFormula()">計算式を保存</button>
@@ -483,7 +483,7 @@
             { name: "アメリカ合衆国", provinces: 120 },
             { name: "大英帝国", provinces: 88 }
         ];
-        let currentFormula = "(工場数 * 10) + (国家予算 * 0.5) + (所有資源 * 2) + (プロビ数 * 5)";
+        let currentFormula = "(工場数 * 10) + (国家予算 * 0.5) + (保有資源 * 2) + (プロビ数 * 5)";
         
         let selectedCountriesLeft = [];
         let selectedCountriesRight = [];
@@ -645,7 +645,7 @@
             let expr = formula
                 .replace(/工場数/g, factories)
                 .replace(/国家予算/g, budget)
-                .replace(/所有資源/g, resources)
+                .replace(/保有資源/g, resources)
                 .replace(/プロビ数/g, provinces);
             
             try {
