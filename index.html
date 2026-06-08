@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>国家ポイント計算・比較システム</title>
+    <style>
+        :root {
+            --primary-color: #1a365d;
+            --secondary-color: #2b6cb0;
+            --accent-color: #3182ce;
+            --bg-color: #f7fafc;
+            --card-bg: #ffffff;
+            --text-color: #2d3748;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .container.wide {
+            max-width: 1100px;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+        }
+
+        .header-actions {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            transition: background-color 0.2s;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-color);
+        }
+
+        .btn-accent {
+            background-color: #e53e3e;
+        }
+        .btn-accent:hover {
+            background-color: #9b2c2c;
+        }
+        .btn-secondary {
+            background-color: #718096;
+        }
+        .btn-secondary:hover {
+            background-color: #4a5568;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        input[type="text"], input[type="number"], input[type="password"], select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 16px;
+            background-color: #fff;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.5);
+        }
+
+        /* サジェスト用カスタムドロップダウン */
+        .autocomplete-wrapper {
+            position: relative;
+        }
+        .autocomplete-items {
+            position: absolute;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            z-index: 99;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: #fff;
+            max-height: 200px;
+            overflow-y: auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .autocomplete-items div {
+            padding: 10px;
+            cursor: pointer;
+        }
+        .autocomplete-items div:hover {
+            background-color: #edf2f7;
+        }
+
+        /* 比較画面のレイアウト */
+        .compare-grid {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            margin-bottom: 30px;
+        }
+        .compare-col {
+            display: table-cell;
+            width: 45%;
+            vertical-align: top;
+            padding: 10px;
+            background: #f8fafc;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+        .compare-vs {
+            display: table-cell;
+            width: 10%;
+            vertical-align: middle;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #a0aec0;
+        }
+
+        /* 結果・割合の表示 */
+        .result-box {
+            text-align: center;
+            padding: 30px;
+            border: 2px solid var(--secondary-color);
+            border-radius: 6px;
+            margin-top: 20px;
+            background-color: #ebf8ff;
+        }
+        .result-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-top: 10px;
+        }
+
+        .ratio-bar-container {
+            margin-top: 25px;
+            background-color: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 30px;
+            display: flex;
+        }
+        .ratio-bar-left {
+            background-color: #3182ce;
+            color: white;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            transition: width 0.3s;
+        }
+        .ratio-bar-right {
+            background-color: #e53e3e;
+            color: white;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            transition: width 0.3s;
+        }
+
+        /* タグ入力形式（複数国選択用） */
+        .tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            border: 1px solid var(--border-color);
+            padding: 5px;
+            border-radius: 4px;
+            background: white;
+            min-height: 48px;
+            align-items: center;
+        }
+        .tag-container input {
+            border: none;
+            flex: 1;
+            padding: 5px;
+            min-width: 100px;
+        }
+        .tag-container input:focus {
+            box-shadow: none;
+        }
+        .tag {
+            background-color: #e2e8f0;
+            color: var(--text-color);
+            padding: 5px 10px;
+            margin: 3px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+        }
+        .tag .remove-tag {
+            margin-left: 8px;
+            cursor: pointer;
+            color: #a0aec0;
+            font-weight: bold;
+        }
+        .tag .remove-tag:hover {
+            color: #e53e3e;
+        }
+
+        /* 画面の切り替え管理 */
+        .view {
+            display: none;
+        }
+        .view.active {
+            display: block;
+        }
+
+        /* 管理画面のテーブル */
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .admin-table th, .admin-table td {
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            text-align: left;
+        }
+        .admin-table th {
+            background-color: #edf2f7;
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .flex-row .btn {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. メイン画面（算出入力） -->
+    <div id="view-main" class="view active">
+        <div class="container">
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="switchView('view-compare')">ポイント比較</button>
+                <button class="btn btn-secondary" onclick="switchView('view-admin-login')">管理サイト</button>
+            </div>
+            <h1>国家ポイント算出</h1>
+            <form id="main-form" onsubmit="calculateSingle(event)">
+                <div class="form-group">
+                    <label>国名選択（入力・予測検索可能）</label>
+                    <div class="autocomplete-wrapper">
+                        <input type="text" id="main-country" placeholder="国名を入力または選択してください" autocomplete="off" required>
+                        <div id="main-country-list" class="autocomplete-items" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>工場数入力</label>
+                    <input type="number" id="main-factories" min="0" placeholder="0以上を入力" required>
+                </div>
+                <div class="form-group">
+                    <label>国家予算入力</label>
+                    <input type="number" id="main-budget" min="0" placeholder="0以上を入力" required>
+                </div>
+                <div class="form-group">
+                    <label>所有資源入力</label>
+                    <input type="number" id="main-resources" min="0" placeholder="0以上を入力" required>
+                </div>
+                <button type="submit" class="btn style-submit" style="width:100%; padding:15px;">結果を算出</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. 結果画面 -->
+    <div id="view-result" class="view">
+        <div class="container">
+            <h1 id="result-country-title">（国家名）のポイント</h1>
+            <div class="result-box">
+                <div>算出された合計ポイント</div>
+                <div id="result-value" class="result-value">0</div>
+            </div>
+            <div style="margin-top: 30px; text-align: center;">
+                <button class="btn btn-secondary" onclick="switchView('view-main')">トップに戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. ポイント比較画面 -->
+    <div id="view-compare" class="view">
+        <div class="container wide">
+            <h1>ポイント比較</h1>
+            
+            <div class="compare-grid">
+                <!-- 左側国家 -->
+                <div class="compare-col" id="col-left">
+                    <div class="form-group">
+                        <label>国家名入力（複数選択可）</label>
+                        <div class="tag-container" id="tags-left-container">
+                            <input type="text" id="compare-country-left" placeholder="国名を入力..." autocomplete="off">
+                        </div>
+                        <div id="compare-country-left-list" class="autocomplete-items" style="display:none;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>工場数（足し算可能）</label>
+                        <input type="text" id="calc-factories-left" class="calc-input" placeholder="例: 100+50" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>国家予算（足し算可能）</label>
+                        <input type="text" id="calc-budget-left" class="calc-input" placeholder="例: 200+100" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>所有資源（足し算可能）</label>
+                        <input type="text" id="calc-resources-left" class="calc-input" placeholder="例: 50+10" value="0">
+                    </div>
+                    
+                    <div class="result-box" style="margin-top:15px; padding:15px;">
+                        <div>合計ポイント</div>
+                        <div id="total-point-left" class="result-value" style="font-size:24px;">0</div>
+                    </div>
+                </div>
+
+                <!-- VSマーク -->
+                <div class="compare-vs">：</div>
+
+                <!-- 右側国家 -->
+                <div class="compare-col" id="col-right">
+                    <div class="form-group">
+                        <label>国家名入力（複数選択可）</label>
+                        <div class="tag-container" id="tags-right-container">
+                            <input type="text" id="compare-country-right" placeholder="国名を入力..." autocomplete="off">
+                        </div>
+                        <div id="compare-country-right-list" class="autocomplete-items" style="display:none;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>工場数（足し算可能）</label>
+                        <input type="text" id="calc-factories-right" class="calc-input" placeholder="例: 100+50" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>国家予算（足し算可能）</label>
+                        <input type="text" id="calc-budget-right" class="calc-input" placeholder="例: 200+100" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>所有資源（足し算可能）</label>
+                        <input type="text" id="calc-resources-right" class="calc-input" placeholder="例: 50+10" value="0">
+                    </div>
+                    
+                    <div class="result-box" style="margin-top:15px; padding:15px;">
+                        <div>合計ポイント</div>
+                        <div id="total-point-right" class="result-value" style="font-size:24px;">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 割合表示エリア -->
+            <h2>ポイント割合</h2>
+            <div class="ratio-bar-container">
+                <div id="ratio-left" class="ratio-bar-left" style="width: 50%;">50%</div>
+                <div id="ratio-right" class="ratio-bar-right" style="width: 50%;">50%</div>
+            </div>
+
+            <div class="flex-row">
+                <button class="btn btn-secondary" onclick="switchView('view-main')">戻る</button>
+                <button class="btn" onclick="executeComparison()">比較を計算</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 管理サイト ログイン画面 -->
+    <div id="view-admin-login" class="view">
+        <div class="container">
+            <h1>管理サイト ログイン</h1>
+            <div class="form-group">
+                <label>パスワード</label>
+                <input type="password" id="admin-password-input" placeholder="パスワードを入力してください">
+            </div>
+            <div class="flex-row">
+                <button class="btn btn-secondary" onclick="switchView('view-main')">キャンセル</button>
+                <button class="btn" onclick="loginAdmin()">ログイン</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 管理サイト 編集画面 -->
+    <div id="view-admin" class="view">
+        <div class="container wide">
+            <div class="header-actions">
+                <button class="btn btn-accent" onclick="logoutAdmin()">ログアウト</button>
+            </div>
+            <h1>管理サイト（データ設定）</h1>
+
+            <div style="margin-bottom: 40px; padding: 20px; border: 1px solid var(--border-color); border-radius: 6px;">
+                <h2>ポイント計算式の指定</h2>
+                <div class="form-group">
+                    <label>計算式テキスト</label>
+                    <input type="text" id="formula-input" placeholder="例: (工場数 * 10) + (国家予算 * 0.5) + (所有資源 * 2) + (プロビ数 * 5)">
+                    <small style="color:#718096; display:block; margin-top:5px;">
+                        ※使用可能変数: [工場数], [国家予算], [所有資源], [プロビ数] (全角・半角および四則演算が使えます)
+                    </small>
+                </div>
+                <button class="btn" onclick="saveFormula()">計算式を保存</button>
+            </div>
+
+            <div style="padding: 20px; border: 1px solid var(--border-color); border-radius: 6px;">
+                <h2>国名とプロビ数の紐づけ設定</h2>
+                
+                <div class="flex-row" style="margin-bottom: 20px; align-items: flex-end;">
+                    <div style="flex: 2;">
+                        <label>国名</label>
+                        <input type="text" id="new-country-name" placeholder="国名">
+                    </div>
+                    <div style="flex: 1;">
+                        <label>プロビ数</label>
+                        <input type="number" id="new-country-provinces" min="0" placeholder="数値">
+                    </div>
+                    <button class="btn" style="height: 48px;" onclick="addOrUpdateCountry()">追加 / 更新</button>
+                </div>
+
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>国名</th>
+                            <th>プロビ数</th>
+                            <th style="width: 100px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-country-table-body">
+                        <!-- 動的に追加 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScriptロジック -->
+    <script>
+        // --- 状態管理用変数 ---
+        // ※実際はWebアプリ起動時にGASから取得します。ここではデモ用の初期データを定義。
+        let countryMaster = [
+            { name: "大日本帝国", provinces: 45 },
+            { name: "アメリカ合衆国", provinces: 120 },
+            { name: "大英帝国", provinces: 88 }
+        ];
+        let currentFormula = "(工場数 * 10) + (国家予算 * 0.5) + (所有資源 * 2) + (プロビ数 * 5)";
+        
+        let selectedCountriesLeft = [];
+        let selectedCountriesRight = [];
+        let adminToken = null; // GAS認証成功時に保持するトークン用
+
+        // --- GAS API通信設定 ---
+        // あなたのGASウェブアプリのURLをここに貼り付けます
+        const GAS_API_URL = "https://script.google.com/macros/s/XXXXX/exec"; 
+
+        // 初回ロード時
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchDataFromGAS();
+            setupAutocomplete('main-country', 'main-country-list', (name) => {
+                document.getElementById('main-country').value = name;
+            });
+            setupTagInput('compare-country-left', 'compare-country-left-list', 'tags-left-container', selectedCountriesLeft);
+            setupTagInput('compare-country-right', 'compare-country-right-list', 'tags-right-container', selectedCountriesRight);
+            setupCalcInputs();
+        });
+
+        // 画面切り替え
+        function switchView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            if(viewId === 'view-admin' && !adminToken) {
+                switchView('view-admin-login');
+            }
+        }
+
+        // --- GASからのデータ同期用関数 ---
+        function fetchDataFromGAS() {
+            if (GAS_API_URL.includes("XXXXX")) return; // URLが未設定の場合はローカルのモックで動作
+            
+            fetch(`${GAS_API_URL}?action=getData`)
+                .then(res => res.json())
+                .then(data => {
+                    if(data.countries) countryMaster = data.countries;
+                    if(data.formula) currentFormula = data.formula;
+                    renderAdminTable();
+                }).catch(err => console.error("データ取得失敗:", err));
+        }
+
+        // --- 数式入力自動計算機能 (手入力足し算用) ---
+        function setupCalcInputs() {
+            document.querySelectorAll('.calc-input').forEach(input => {
+                input.addEventListener('blur', (e) => {
+                    let val = e.target.value.trim();
+                    if (!val) {
+                        e.target.value = "0";
+                        return;
+                    }
+                    // 安全な数式判定（数字、+, -, *, /, (, ) 以外を排除）
+                    if (/^[0-9\+\-\*\/\(\)\s\.]+$/.test(val)) {
+                        try {
+                            // 安全性を考慮した簡易的な計算評価（Evalの代替として簡易処理。本来はパースライブラリ推奨）
+                            let result = Function(`return (${val})`)();
+                            if (result < 0) result = 0;
+                            e.target.value = Math.round(result);
+                        } catch(err) {
+                            alert("数式が正しくありません。");
+                            e.target.value = "0";
+                        }
+                    } else {
+                        // 数式でない場合は数値を抽出、マイナス不可処理
+                        let num = parseInt(val.replace(/[^0-9]/g, '')) || 0;
+                        e.target.value = num < 0 ? 0 : num;
+                    }
+                });
+            });
+        }
+
+        // --- オートコンプリート（予測検索）の汎用ロジック ---
+        function setupAutocomplete(inputId, listId, onSelect) {
+            const input = document.getElementById(inputId);
+            const listContainer = document.getElementById(listId);
+
+            // 入力時およびクリック（▼の代わり）に候補を出す
+            const showItems = () => {
+                const val = input.value.trim().toLowerCase();
+                listContainer.innerHTML = '';
+                
+                // 文字が空の場合は全件表示（▼タップの挙動）、ある場合は部分一致
+                const filtered = countryMaster.filter(c => 
+                    !val || c.name.toLowerCase().includes(val)
+                );
+
+                if (filtered.length === 0) {
+                    listContainer.style.display = 'none';
+                    return;
+                }
+
+                filtered.forEach(country => {
+                    const div = document.createElement('div');
+                    div.textContent = country.name;
+                    div.addEventListener('click', () => {
+                        onSelect(country.name);
+                        listContainer.style.display = 'none';
+                    });
+                    listContainer.appendChild(div);
+                });
+                listContainer.style.display = 'block';
+            };
+
+            input.addEventListener('input', showItems);
+            input.addEventListener('click', showItems);
+
+            // 外側をクリックしたら閉じる
+            document.addEventListener('click', (e) => {
+                if (e.target !== input) listContainer.style.display = 'none';
+            });
+        }
+
+        // 複数選択用のタグUI
+        function setupTagInput(inputId, listId, containerId, targetArray) {
+            const input = document.getElementById(inputId);
+            const container = document.getElementById(containerId);
+
+            setupAutocomplete(inputId, listId, (name) => {
+                if (!targetArray.includes(name)) {
+                    targetArray.push(name);
+                    renderTags(container, input, targetArray);
+                }
+                input.value = '';
+            });
+
+            // エンターキーでも追加可能に
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const name = input.value.trim();
+                    const matched = countryMaster.find(c => c.name === name);
+                    if (matched && !targetArray.includes(name)) {
+                        targetArray.push(name);
+                        renderTags(container, input, targetArray);
+                    }
+                    input.value = '';
+                }
+            });
+        }
+
+        function renderTags(container, input, targetArray) {
+            // 入力要素以外を一旦削除
+            container.querySelectorAll('.tag').forEach(t => t.remove());
+            targetArray.forEach((name, index) => {
+                const tag = document.createElement('div');
+                tag.className = 'tag';
+                tag.innerHTML = `${name}<span class="remove-tag">&times;</span>`;
+                tag.querySelector('.remove-tag').addEventListener('click', () => {
+                    targetArray.splice(index, 1);
+                    renderTags(container, input, targetArray);
+                });
+                container.insertBefore(tag, input);
+            });
+        }
+
+        // --- パース式計算コアエンジン ---
+        function parseAndCalculate(formula, factories, budget, resources, provinces) {
+            // 式の中の日本語変数を数値に置換
+            let expr = formula
+                .replace(/工場数/g, factories)
+                .replace(/国家予算/g, budget)
+                .replace(/所有資源/g, resources)
+                .replace(/プロビ数/g, provinces);
+            
+            try {
+                // 安全な計算処理
+                let res = Function(`return (${expr})`)();
+                return res < 0 ? 0 : Math.round(res);
+            } catch (e) {
+                console.error("計算式エラー:", e);
+                return 0;
+            }
+        }
+
+        // --- 画面2: 単一国家計算実行 ---
+        function calculateSingle(event) {
+            event.preventDefault();
+            const countryName = document.getElementById('main-country').value;
+            const factories = parseFloat(document.getElementById('main-factories').value) || 0;
+            const budget = parseFloat(document.getElementById('main-budget').value) || 0;
+            const resources = parseFloat(document.getElementById('main-resources').value) || 0;
+
+            const matched = countryMaster.find(c => c.name === countryName);
+            const provinces = matched ? matched.provinces : 0;
+
+            const resultScore = parseAndCalculate(currentFormula, factories, budget, resources, provinces);
+
+            document.getElementById('result-country-title').textContent = `${countryName} のポイント`;
+            document.getElementById('result-value').textContent = resultScore.toLocaleString();
+            switchView('view-result');
+        }
+
+        // --- 画面3: 複数国家の比較計算実行 ---
+        function executeComparison() {
+            // 左側の合算プロビ数取得
+            let provincesLeft = 0;
+            selectedCountriesLeft.forEach(name => {
+                const matched = countryMaster.find(c => c.name === name);
+                if (matched) provincesLeft += matched.provinces;
+            });
+            // 右側の合算プロビ数取得
+            let provincesRight = 0;
+            selectedCountriesRight.forEach(name => {
+                const matched = countryMaster.find(c => c.name === name);
+                if (matched) provincesRight += matched.provinces;
+            });
+
+            // 各入力値取得（既にblurイベントで数値化されている）
+            const facLeft = parseFloat(document.getElementById('calc-factories-left').value) || 0;
+            const budLeft = parseFloat(document.getElementById('calc-budget-left').value) || 0;
+            const resLeft = parseFloat(document.getElementById('calc-resources-left').value) || 0;
+
+            const facRight = parseFloat(document.getElementById('calc-factories-right').value) || 0;
+            const budRight = parseFloat(document.getElementById('calc-budget-right').value) || 0;
+            const resRight = parseFloat(document.getElementById('calc-resources-right').value) || 0;
+
+            const totalLeft = parseAndCalculate(currentFormula, facLeft, budLeft, resLeft, provincesLeft);
+            const totalRight = parseAndCalculate(currentFormula, facRight, budRight, resRight, provincesRight);
+
+            document.getElementById('total-point-left').textContent = totalLeft.toLocaleString();
+            document.getElementById('total-point-right').textContent = totalRight.toLocaleString();
+
+            // 割合の算出
+            const sum = totalLeft + totalRight;
+            let ratioLeft = 50;
+            let ratioRight = 50;
+
+            if (sum > 0) {
+                ratioLeft = Math.round((totalLeft / sum) * 100);
+                ratioRight = 100 - ratioLeft; // 合計が100%になるよう調整
+            } else if (totalLeft === 0 && totalRight === 0) {
+                ratioLeft = 0;
+                ratioRight = 0;
+            }
+
+            const barLeft = document.getElementById('ratio-left');
+            const barRight = document.getElementById('ratio-right');
+
+            barLeft.style.width = `${ratioLeft}%`;
+            barLeft.textContent = `${ratioLeft}%`;
+            barRight.style.width = `${ratioRight}%`;
+            barRight.textContent = `${ratioRight}%`;
+        }
+
+        // --- 管理サイト：ログイン処理 ---
+        function loginAdmin() {
+            const password = document.getElementById('admin-password-input').value;
+            
+            if (GAS_API_URL.includes("XXXXX")) {
+                // ローカルテスト用デモパスワード
+                if (password === "admin") {
+                    adminToken = "demo-token-12345";
+                    renderAdminTable();
+                    document.getElementById('formula-input').value = currentFormula;
+                    switchView('view-admin');
+                } else {
+                    alert("パスワードが違います。(ローカルデモ用パスワード: admin)");
+                }
+                return;
+            }
+
+            // GASへ安全に認証リクエスト
+            fetch(GAS_API_URL, {
+                method: "POST",
+                body: JSON.stringify({ action: "login", password: password })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    adminToken = data.token;
+                    renderAdminTable();
+                    document.getElementById('formula-input').value = currentFormula;
+                    switchView('view-admin');
+                } else {
+                    alert("認証に失敗しました。");
+                }
+            });
+        }
+
+        function logoutAdmin() {
+            adminToken = null;
+            document.getElementById('admin-password-input').value = '';
+            switchView('view-main');
+        }
+
+        // 管理画面のテーブル描画
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-country-table-body');
+            tbody.innerHTML = '';
+            countryMaster.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${c.name}</td>
+                    <td>${c.provinces}</td>
+                    <td><button class="btn btn-accent" style="padding:4px 10px; font-size:12px;" onclick="deleteCountry('${c.name}')">削除</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 管理画面：国・プロビ数追加更新
+        function addOrUpdateCountry() {
+            const name = document.getElementById('new-country-name').value.trim();
+            const provinces = parseInt(document.getElementById('new-country-provinces').value) || 0;
+
+            if(!name) return alert("国名を入力してください");
+
+            const existingIndex = countryMaster.findIndex(c => c.name === name);
+            if(existingIndex > -1) {
+                countryMaster[existingIndex].provinces = provinces;
+            } else {
+                countryMaster.push({ name, provinces });
+            }
+
+            renderAdminTable();
+            
+            // GAS同期
+            if (!GAS_API_URL.includes("XXXXX")) {
+                fetch(GAS_API_URL, {
+                    method: "POST",
+                    body: JSON.stringify({ action: "updateCountry", token: adminToken, name: name, provinces: provinces })
+                });
+            }
+
+            document.getElementById('new-country-name').value = '';
+            document.getElementById('new-country-provinces').value = '';
+        }
+
+        function deleteCountry(name) {
+            if(!confirm(`${name} を削除しますか？`)) return;
+            countryMaster = countryMaster.filter(c => c.name !== name);
+            renderAdminTable();
+
+            if (!GAS_API_URL.includes("XXXXX")) {
+                fetch(GAS_API_URL, {
+                    method: "POST",
+                    body: JSON.stringify({ action: "deleteCountry", token: adminToken, name: name })
+                });
+            }
+        }
+
+        // 管理画面：計算式保存
+        function saveFormula() {
+            const formula = document.getElementById('formula-input').value.trim();
+            if(!formula) return;
+            
+            currentFormula = formula;
+            alert("計算式を保存しました。");
+
+            if (!GAS_API_URL.includes("XXXXX")) {
+                fetch(GAS_API_URL, {
+                    method: "POST",
+                    body: JSON.stringify({ action: "updateFormula", token: adminToken, formula: formula })
+                });
+            }
+        }
+    </script>
+</body>
+</html>
